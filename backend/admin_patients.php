@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
@@ -72,7 +72,7 @@ $result = $conn->query($sql);
 <div class="admin-container">
     <div class="header-flex">
         <h2>Patient Registration Records</h2>
-        <a href="../Frontend/final project1.HTML" class="btn-portal">← Back to Portal</a>
+        <a href="../frontend/final project1.HTML" class="btn-portal">â† Back to Portal</a>
     </div>
 
     <form class="search-container" method="GET" action="">
