@@ -2,29 +2,32 @@
 error_reporting(0); 
 include '../backend/db.php';
 
-// URL से डेटा लेना
-$name = isset($_GET['name']) ? mysqli_real_escape_string($conn, $_GET['name']) : '';
-$phone = isset($_GET['phone']) ? mysqli_real_escape_string($conn, $_GET['phone']) : '';
+$name = isset($_GET['name']) ? trim($_GET['name']) : '';
+$phone = isset($_GET['phone']) ? trim($_GET['phone']) : '';
 
 if (empty($name) || empty($phone)) {
     die("<div style='text-align:center; padding:50px;'><h2>Invalid Access</h2><p>Please book an appointment first.</p></div>");
 }
 
-// सबसे लेटेस्ट डेटा खोजने के लिए SQL
-// हमने यहाँ LIKE का इस्तेमाल किया है ताकि नाम मैच होने में दिक्कत न हो
-$sql = "SELECT * FROM patient_registrations WHERE full_name LIKE '%$name%' AND phone='$phone' ORDER BY id DESC LIMIT 1";
-$result = $conn->query($sql);
+$nameLike = '%' . $name . '%';
+$stmt = $conn->prepare("SELECT * FROM patient_registrations WHERE full_name LIKE ? AND phone = ? ORDER BY id DESC LIMIT 1");
+$stmt->bind_param("ss", $nameLike, $phone);
+$stmt->execute();
+$result = $stmt->get_result();
 
 if ($result && $result->num_rows > 0) {
     $data = $result->fetch_assoc();
 } else {
-    // अगर फिर भी डेटा न मिले, तो नाम के बिना सिर्फ फोन से कोशिश करें
-    $sql_retry = "SELECT * FROM patient_registrations WHERE phone='$phone' ORDER BY id DESC LIMIT 1";
-    $result_retry = $conn->query($sql_retry);
+    $stmtRetry = $conn->prepare("SELECT * FROM patient_registrations WHERE phone = ? ORDER BY id DESC LIMIT 1");
+    $stmtRetry->bind_param("s", $phone);
+    $stmtRetry->execute();
+    $result_retry = $stmtRetry->get_result();
     if ($result_retry && $result_retry->num_rows > 0) {
         $data = $result_retry->fetch_assoc();
     } else {
-        die("<div style='text-align:center; padding:50px;'><h2>Data Not Found</h2><p>Database mein patient '$name' ($phone) ki details nahi mili. <br>Kripya <b>register.php</b> mein database check karein.</p></div>");
+        $safeName = htmlspecialchars($name, ENT_QUOTES, 'UTF-8');
+        $safePhone = htmlspecialchars($phone, ENT_QUOTES, 'UTF-8');
+        die("<div style='text-align:center; padding:50px;'><h2>Data Not Found</h2><p>Database mein patient '$safeName' ($safePhone) ki details nahi mili. <br>Kripya <b>register.php</b> mein database check karein.</p></div>");
     }
 }
 ?>

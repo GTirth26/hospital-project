@@ -1,28 +1,31 @@
 <?php
-// Aapka connection file include kiya
 include 'db.php';
 
-if (isset($_POST['submit'])) {
-    // Form se data receive karna
-    $name = $_POST['name'];
-    $email = $_POST['email'];
-    $phone = $_POST['phone'];
-    $date = $_POST['date'];
-    $message = $_POST['message'];
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit'])) {
+    $name = trim($_POST['name'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+    $phone = trim($_POST['phone'] ?? '');
+    $date = trim($_POST['date'] ?? '');
+    $message = trim($_POST['message'] ?? '');
 
-    // Data database mein insert karne ki query
-    $sql = "INSERT INTO appointments (name, email, phone, appointment_date, message) 
-            VALUES ('$name', '$email', '$phone', '$date', '$message')";
+    // Server-side validation
+    if (empty($name) || !filter_var($email, FILTER_VALIDATE_EMAIL) || !preg_match('/^[0-9+\-\s]{7,20}$/', $phone) || empty($date)) {
+        echo "<script>alert('Please fill in valid appointment details.'); window.history.back();</script>";
+        exit;
+    }
 
-    if ($conn->query($sql) === TRUE) {
-        // Success message aur wapas home page par bhej dena
+    $stmt = $conn->prepare("INSERT INTO appointments (name, email, phone, appointment_date, message) VALUES (?, ?, ?, ?, ?)");
+    $stmt->bind_param("sssss", $name, $email, $phone, $date, $message);
+
+    if ($stmt->execute()) {
         echo "<script>
                 alert('Success! Your appointment has been booked.');
-                window.location.href='index.html'; 
+                window.location.href='../frontend/final project1.HTML'; 
               </script>";
     } else {
-        echo "Error: " . $sql . "<br>" . $conn->error;
+        echo "<script>alert('Error booking appointment. Please try again.'); window.history.back();</script>";
     }
+    $stmt->close();
 }
 
 $conn->close();

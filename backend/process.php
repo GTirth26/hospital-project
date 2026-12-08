@@ -1,16 +1,21 @@
 <?php
-// Database connection file ko yahan joda
 include 'db.php'; 
 
-if(isset($_POST['submit'])) {
-    $name = $_POST['patient_name'];
-    // Baaki ka data yahan aayega...
+if ($_SERVER["REQUEST_METHOD"] === "POST" && isset($_POST['submit'])) {
+    $name = trim($_POST['patient_name'] ?? '');
 
-    // SQL Query data insert karne ke liye
-    $query = "INSERT INTO appointments (name) VALUES ('$name')";
-    
-    if($conn->query($query)) {
-        echo "<script>alert('Appointment Booked!'); window.location.href='final project1.html';</script>";
+    if (empty($name) || strlen($name) < 2) {
+        echo "<script>alert('Please enter a valid patient name.'); window.history.back();</script>";
+        exit;
     }
+
+    $stmt = $conn->prepare("INSERT INTO appointments (name) VALUES (?)");
+    $stmt->bind_param("s", $name);
+    
+    if ($stmt->execute()) {
+        echo "<script>alert('Appointment Booked!'); window.location.href='../frontend/final project1.HTML';</script>";
+    }
+    $stmt->close();
 }
+$conn->close();
 ?>

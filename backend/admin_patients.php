@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
@@ -9,16 +9,16 @@ if (!isset($conn) || $conn->connect_error) {
     die("Database connection failed.");
 }
 
-// Search Logic
-$search_query = "";
-if (isset($_GET['search'])) {
-    $search_term = $conn->real_escape_string($_GET['search']);
-    $search_query = " WHERE full_name LIKE '%$search_term%' OR phone LIKE '%$search_term%' ";
+// Search Logic using Prepared Statements
+if (isset($_GET['search']) && trim($_GET['search']) !== '') {
+    $search_like = '%' . trim($_GET['search']) . '%';
+    $stmt = $conn->prepare("SELECT * FROM patient_registrations WHERE full_name LIKE ? OR phone LIKE ? ORDER BY registration_date DESC");
+    $stmt->bind_param("ss", $search_like, $search_like);
+    $stmt->execute();
+    $result = $stmt->get_result();
+} else {
+    $result = $conn->query("SELECT * FROM patient_registrations ORDER BY registration_date DESC");
 }
-
-// Data fetch with search
-$sql = "SELECT * FROM patient_registrations $search_query ORDER BY registration_date DESC";
-$result = $conn->query($sql);
 ?>
 
 <!DOCTYPE html>
